@@ -1,0 +1,90 @@
+# Configuration MediaMTX pour Onde.
+# Seules les valeurs modifiées sont listées : MediaMTX applique ses valeurs par défaut pour le reste
+# (doc complète : https://github.com/bluenviron/mediamtx/blob/main/mediamtx.yml).
+#
+# Rôle : convertir à la demande les flux RTSP de la Freebox en HLS lisible par les navigateurs,
+# mobiles et TV. Lancé automatiquement par le backend (src/services/mediamtx.service.ts),
+# qui fournit la variable FFMPEG_PATH.
+
+logLevel: warn
+
+# Lecture : tout le monde. Publication : uniquement ffmpeg lancé en local par MediaMTX.
+authInternalUsers:
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+  - user: any
+    pass:
+    ips: ["127.0.0.1", "::1"]
+    permissions:
+      - action: publish
+      - action: api
+
+# Entrée : ffmpeg publie le MPEG-TS de la Freebox en SRT, MediaMTX le découpe en pistes (H.264 + AAC).
+# (Publier en RTSP échoue : ffmpeg refuse l'AAC du flux Freebox, « AAC with no global headers ».)
+srt: true
+srtAddress: :8890
+
+# RTSP : lecture directe possible depuis VLC / ExoPlayer (rtsp://<hôte>:8554/tv/<service>).
+# TCP uniquement, pour ne pas occuper les ports UDP 8000/8001.
+rtsp: true
+rtspAddress: :8554
+rtspTransports: [tcp]
+
+# Sortie HLS consommée par les clients : http://<hôte>:8888/tv/<service>/index.m3u8
+hls: true
+hlsAddress: :8888
+hlsAllowOrigins: ["*"]
+hlsVariant: mpegts
+hlsSegmentCount: 6
+hlsSegmentDuration: 2s
+hlsMuxerCloseAfter: 30s
+
+# API locale (diagnostic : http://localhost:9997/v3/paths/list)
+api: true
+apiAddress: 127.0.0.1:9997
+
+# Désactivés : non utilisés.
+# WebRTC n'a pas de son avec ces flux (audio AAC, non supporté par WebRTC).
+rtmp: false
+webrtc: false
+
+# La Freebox envoie un MPEG-TS « tout-en-un » via RTSP : MediaMTX ne sait pas le découper lui-même.
+# À la première lecture d'une chaîne, ffmpeg lit le flux Freebox, le convertit et le republie en SRT.
+# Il est arrêté 10 s après le départ du dernier spectateur.
+#  - Entrée RTSP en UDP uniquement (la Freebox refuse TCP : 461 Unsupported Transport), avec un gros
+#    tampon de réception pour éviter les pertes de paquets.
+#  - Vidéo réencodée : la vidéo Freebox est en H.264 entrelacé, que le muxer HLS de MediaMTX rejette
+#    (« DTS is not monotonically increasing ») et que les navigateurs affichent mal. yadif désentrelace,
+#    zerolatency supprime les B-frames, -g 50 = une image clé toutes les 2 s (= durée d'un segment HLS).
+#    scale + setsar : la Freebox utilise des pixels non carrés (1440x1080 affiché en 16:9),
+#    convertis en pixels carrés (1280x720 / 1920x1080).
+#  - Son réencodé en AAC-LC stéréo : l'AAC de la Freebox (HE-AAC, en-têtes non standard) est rejeté
+#    par MediaMTX (« unable to decode ADTS »).
+#
+# tv/<service>             -> qualité « auto » de la Freebox, sortie 720p (web / mobile)
+# tv/<service>/<hd|sd|ld>  -> qualité imposée, résolution d'origine (ex: hd pour la TV)
+paths:
+  '~^tv/(\d+)$':
+    runOnDemand: >-
+      $FFMPEG_PATH -hide_banner -loglevel fatal
+      -rtsp_transport udp -buffer_size 8388608 -i rtsp://mafreebox.freebox.fr/fbxtv_pub/stream?namespace=1&service=$G1
+      -sn -dn -vf yadif,scale=trunc(720*dar/2)*2:720,setsar=1 -c:v libx264 -preset veryfast -tune zerolatency -g 50
+      -c:a aac -b:a 128k -ac 2
+      -f mpegts srt://127.0.0.1:8890?streamid=publish:$MTX_PATH&pkt_size=1316
+    runOnDemandRestart: true
+    runOnDemandStartTimeout: 15s
+    runOnDemandCloseAfter: 10s
+
+  '~^tv/(\d+)/(hd|sd|ld)$':
+    runOnDemand: >-
+      $FFMPEG_PATH -hide_banner -loglevel fatal
+      -rtsp_transport udp -buffer_size 8388608 -i rtsp://mafreebox.freebox.fr/fbxtv_pub/stream?namespace=1&service=$G1&flavour=$G2
+      -sn -dn -vf yadif,scale=trunc(ih*dar/2)*2:ih,setsar=1 -c:v libx264 -preset veryfast -tune zerolatency -g 50
+      -c:a aac -b:a 128k -ac 2
+      -f mpegts srt://127.0.0.1:8890?streamid=publish:$MTX_PATH&pkt_size=1316
+    runOnDemandRestart: true
+    runOnDemandStartTimeout: 15s
+    runOnDemandCloseAfter: 10s

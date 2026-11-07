@@ -2,3 +2,7 @@
 /backend/node_modules
 /src/node_modules
 .env
+/backend/mediamtx/mediamtx
+/backend/mediamtx/mediamtx.exe
+backend/mediamtx/auto.crt
+backend/mediamtx/auto.key

@@ -4,6 +4,7 @@ import cors from 'cors';
 import channelRoutes from './routes/channel.routes.js';
 import { loadChannelsMapping } from './services/freebox.service.js';
 import { refreshAllEpg } from './services/epg.service.js';
+import { startMediaMtx } from './services/mediamtx.service.js';
 
 const startEpgWorker = async () => {
 	// 1. Précharge la map { "france 2" => "uuid-webtv-612" } (M3U -> UUID Freebox)
@@ -27,6 +28,9 @@ app.use(express.json());
 
 app.use('/api/channels', channelRoutes);
 
+// Page de test du lecteur : http://localhost:<PORT>/player.html
+app.use(express.static('public'));
+
 
 
 app.listen(PORT, () => {
@@ -34,3 +38,4 @@ app.listen(PORT, () => {
 });
 
 startEpgWorker();
+startMediaMtx();

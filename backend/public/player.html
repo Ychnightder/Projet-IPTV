@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- Page de test du backend : liste les chaînes de /api/channels et lit le flux HLS avec hls.js. -->
+<html lang="fr">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Onde · Test lecteur</title>
+	<style>
+		body { margin: 0; font-family: system-ui, sans-serif; background: #0b0d14; color: #e8eaf0; }
+		main { max-width: 960px; margin: 0 auto; padding: 16px; }
+		.bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+		select, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #2a2f3d; background: #161a24; color: inherit; }
+		select { flex: 1; min-width: 0; }
+		video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; }
+		#info { margin-top: 12px; color: #9aa0b0; }
+		#info strong { color: #e8eaf0; }
+	</style>
+</head>
+<body>
+	<main>
+		<div class="bar">
+			<select id="channel"></select>
+			<select id="quality">
+				<option value="hls">720p</option>
+				<option value="hlsHd">HD</option>
+			</select>
+		</div>
+		<video id="video" controls autoplay muted playsinline></video>
+		<div id="info">Chargement des chaînes…</div>
+	</main>
+
+	<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+	<script>
+		const video = document.getElementById('video');
+		const channelSelect = document.getElementById('channel');
+		const qualitySelect = document.getElementById('quality');
+		const info = document.getElementById('info');
+		let channels = [];
+		let hls = null;
+
+		const play = () => {
+			const ch = channels[channelSelect.value];
+			if (!ch) return;
+			const url = ch.streams[qualitySelect.value] || ch.streams.hls;
+			const p = ch.currentProgram;
+			info.innerHTML = p
+				? `<strong>${ch.number} · ${ch.name}</strong> — ${p.title} (${p.startTime}–${p.endTime}, ${p.category})`
+				: `<strong>${ch.number} · ${ch.name}</strong>`;
+
+			if (hls) hls.destroy();
+			if (window.Hls && Hls.isSupported()) {
+				hls = new Hls();
+				hls.loadSource(url);
+				hls.attachMedia(video);
+			} else {
+				video.src = url; // Safari / iOS : HLS natif
+			}
+			video.play().catch(() => {});
+		};
+
+		fetch('/api/channels')
+			.then(r => r.json())
+			.then(data => {
+				channels = data.channels;
+				channelSelect.innerHTML = channels.map((c, i) => `<option value="${i}">${c.number} · ${c.name}</option>`).join('');
+				play();
+			})
+			.catch(() => (info.textContent = 'Impossible de charger /api/channels'));
+
+		channelSelect.addEventListener('change', play);
+		qualitySelect.addEventListener('change', play);
+	</script>
+</body>
+</html>

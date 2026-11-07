@@ -21,8 +21,9 @@ export interface ChannelInfo {
 	nextProgram?: Program | null;
 	streams: {
 		webrtc?: string;
-		hls?: string;
-		rtsp: string;
+		hls?: string; // HLS 720p via MediaMTX (web / mobile)
+		hlsHd?: string; // HLS résolution d'origine via MediaMTX (TV)
+		rtsp: string; // Flux Freebox d'origine (lecteurs natifs type VLC / ExoPlayer, réseau local)
 	};
 }
 
