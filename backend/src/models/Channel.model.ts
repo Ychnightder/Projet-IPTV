@@ -14,6 +14,7 @@ export interface Program {
 export interface ChannelInfo {
 	id: string; // ex: "ch_7"
 	number: number; // ex: 7
+	subNumber: number; // variantes régionales (ex: France 3 régions), 0 sinon
 	name: string; // ex: "Arte"
 	logoUrl: string; // URL vers le logo propre de la chaîne
 	group: string; // ex: "TNT"
