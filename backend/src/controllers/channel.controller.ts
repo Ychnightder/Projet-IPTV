@@ -48,6 +48,7 @@ export const getChannels = async (req: Request, res: Response) => {
 			channels.push({
 				id: ch.uuid,
 				number: ch.number,
+				subNumber: ch.subNumber,
 				name: ch.name,
 				logoUrl: ch.logoUrl,
 				group: ch.number <= TNT_MAX_NUMBER ? 'TNT' : 'Freebox TV',

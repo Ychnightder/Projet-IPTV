@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-"Onde" is an IPTV app that streams live TV from a **Freebox** (French ISP router) on the local network. Only the backend exists so far (`backend/`). `design/` holds PNG mockups for the planned clients — Mobile, TV and Web, each with a home screen (Accueil) and a player (Lecteur). Use them as the reference for the shape of the API data (channel cards with current program, category, progress bar, next program).
+"Onde" is an IPTV app that streams live TV from a **Freebox** (French ISP router) on the local network. Two parts: `backend/` (Express API + MediaMTX) and `app/` (Expo client for mobile, Android TV and web; see `app/AGENTS.md`). `design/` holds the PNG mockups — Mobile, TV and Web, each with a home screen (Accueil) and a player (Lecteur) — that the app implements.
+
+App essentials (`app/src/`): one route per screen in `app/` (tabs `(tabs)/` + `lecteur/[id]`), and each screen picks a layout per platform with `useLayoutKind()` (`tv` = `Platform.isTV`, `web` = web ≥ 1024 px, else `mobile`) from `screens/home|player/`. Native reads channels, EPG and RTSP straight from the Freebox (`services/freebox.ts`, played with libVLC); web goes through the backend (`services/channels.web.ts`, HLS). Icons in `components/ui/Icon.tsx` are temporary glyphs, meant to be swapped for real assets in that single file. Metro running on Windows may miss file edits made from WSL: restart it with `--clear` if a change doesn't show.
 
 Code comments and log messages are in French; keep that convention.
 

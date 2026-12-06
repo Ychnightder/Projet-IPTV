@@ -73,8 +73,13 @@ export const loadFreeboxChannels = async (): Promise<FreeboxChannel[]> => {
   }
   channels.sort((a, b) => a.number - b.number || a.subNumber - b.subNumber);
 
-  freeboxChannels = channels; // Mis en cache uniquement en cas de succès
-  return channels;
+  // Le bouquet liste certaines chaînes à plusieurs numéros avec le même UUID (ex: TLC en 55 et 531,
+  // France 3 régions en 3.x et 9xx) : on garde le plus petit numéro pour que l'UUID reste un identifiant unique
+  const seen = new Set<string>();
+  const uniqueChannels = channels.filter(ch => !seen.has(ch.uuid) && seen.add(ch.uuid));
+
+  freeboxChannels = uniqueChannels; // Mis en cache uniquement en cas de succès
+  return uniqueChannels;
 };
 
 // Construit la map { nom normalisé => UUID } (ex: { "france 2" => "uuid-webtv-201" })
