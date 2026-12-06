@@ -4,6 +4,16 @@ export interface Stream {
   url: string; // RTSP sur natif, HLS (.m3u8) sur web
 }
 
+export interface Program {
+  title: string;
+  subtitle?: string;
+  description?: string;
+  category: string; // ex: "Documentaire", "Sport" (vide si inconnu)
+  start: number; // timestamp UNIX (secondes)
+  end: number;
+  imageUrl: string; // vignette EPG Freebox (168x130 au mieux), vide si absente
+}
+
 export interface Channel {
   uuid: string; // ex: "uuid-webtv-201"
   number: number;
@@ -11,6 +21,8 @@ export interface Channel {
   name: string;
   logoUrl: string;
   streams: Stream[];
+  current: Program | null; // programme en cours au moment du chargement
+  next: Program | null;
 }
 
 export const QUALITY_ORDER = ['auto', 'hd', 'sd', 'ld'];
@@ -28,3 +40,5 @@ export const pickStream = (streams: Stream[], quality?: string): Stream | undefi
   }
   return [...streams].sort((a, b) => rank(a.quality) - rank(b.quality))[0];
 };
+
+export const QUALITY_LABELS: Record<string, string> = { auto: 'Auto', hd: 'HD', sd: 'SD', ld: 'Bas débit' };
