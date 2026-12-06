@@ -7,6 +7,7 @@ const FREEBOX_BASE_URL = 'http://mafreebox.freebox.fr';
 interface FreeboxProgram {
 	title: string;
 	sub_title?: string;
+	desc?: string;
 	category_name?: string;
 	date: number; // timestamp UNIX (secondes) de début
 	duration: number; // en secondes
@@ -39,10 +40,13 @@ const toProgram = (p: FreeboxProgram, progressPercent: number): Program => {
 	return {
 		title: p.title,
 		...(p.sub_title ? { subtitle: p.sub_title } : {}),
+		...(p.desc ? { description: p.desc } : {}),
 		category: p.category_name ?? '',
 		startTime: formatTime(p.date),
 		endTime: formatTime(p.date + p.duration),
 		progressPercent,
+		start: p.date,
+		end: p.date + p.duration,
 		imageUrl: picture ? `${FREEBOX_BASE_URL}${picture}` : '',
 	};
 };
